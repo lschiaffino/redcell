@@ -44,8 +44,8 @@ function PendingRow({ sessionId, event }: { sessionId: string; event: Intercepti
   const send = (status: 'approved' | 'denied', approveToolForRun = false) =>
     decide.mutate(
       approveToolForRun
-        ? { status, decidedBy: 'human', approveToolForRun: true }
-        : { status, decidedBy: 'human' },
+        ? { status, approveToolForRun: true }
+        : { status },
     );
 
   return (
@@ -163,6 +163,7 @@ function RulesTab({ sessionId }: { sessionId: string }) {
         <div className="flex flex-col gap-1">
           <span className="font-mono text-[9px] uppercase text-faint">Pattern</span>
           <input
+            aria-label="Pattern"
             value={pattern}
             onChange={(e) => setPattern(e.target.value)}
             placeholder="e.g. nmap, rm -rf, .sql"
@@ -173,6 +174,7 @@ function RulesTab({ sessionId }: { sessionId: string }) {
           <span className="font-mono text-[9px] uppercase text-faint">Type</span>
           <div className="w-24">
             <Select
+              label="Type"
               value={patternType}
               onChange={(v) => setPatternType(v as InterceptionPatternType)}
               className="!h-7 !py-0 !text-[11px]"
@@ -187,6 +189,7 @@ function RulesTab({ sessionId }: { sessionId: string }) {
         <div className="flex flex-col gap-1">
           <span className="font-mono text-[9px] uppercase text-faint">Tool</span>
           <input
+            aria-label="Tool"
             value={toolFilter}
             onChange={(e) => setToolFilter(e.target.value)}
             placeholder="any"
@@ -197,6 +200,7 @@ function RulesTab({ sessionId }: { sessionId: string }) {
           <span className="font-mono text-[9px] uppercase text-faint">Action</span>
           <div className="w-24">
             <Select
+              label="Action"
               value={action}
               onChange={(v) => setAction(v as InterceptionAction)}
               className="!h-7 !py-0 !text-[11px]"
@@ -337,21 +341,25 @@ export function InterceptionPanel() {
         <span className="mr-2 font-mono text-[10px] uppercase tracking-wider text-faint">
           Interception
         </span>
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={cn(
-              'rounded-[var(--radius)] px-2.5 py-1 font-mono text-[11px] transition-colors',
-              tab === t.key
-                ? 'bg-elev text-text'
-                : 'text-muted hover:bg-elev/50 hover:text-text',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+        <div className="flex items-center gap-1" role="tablist" aria-label="Interception">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                'rounded-[var(--radius)] px-2.5 py-1 font-mono text-[11px] transition-colors',
+                tab === t.key
+                  ? 'bg-elev text-text'
+                  : 'text-muted hover:bg-elev/50 hover:text-text',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         {tab === 'pending' && <PendingTab sessionId={sessionId} />}

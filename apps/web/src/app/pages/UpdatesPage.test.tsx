@@ -184,6 +184,42 @@ describe('UpdatesPage', () => {
     expect(screen.getByText(/used the files already on the server/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['skipped', 'Skipped', 'The Kali image stays at 1.3.0. Downloading 1.3.5 needs about 15 GB of free disk space.'],
+    ['failed', 'Failed', 'The Kali image could not be downloaded and stays at 1.3.0: TLS handshake timeout'],
+  ] as const)('shows a %s tool image step with its reason on a finished update', async (state, badge, detail) => {
+    vi.spyOn(h.client.system, 'updateStatus').mockResolvedValue({
+      current: '0.3.3',
+      update: running({
+        status: 'succeeded',
+        finishedAt: new Date().toISOString(),
+        steps: [
+          ...running().steps.map((s) => ({ ...s, state: 'done' as const })),
+          { key: 'tools', label: 'Refresh the tool images', state, detail },
+        ],
+      }),
+    });
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Updated to v0.3.3' })).toBeInTheDocument();
+    const step = screen.getByText('Refresh the tool images').closest('.updstep') as HTMLElement;
+    expect(within(step).getByText(badge)).toBeInTheDocument();
+    expect(screen.getByText(detail)).toBeInTheDocument();
+  });
+
+  it('says REDCELL is already running while the tool images download', async () => {
+    vi.spyOn(h.client.system, 'updateStatus').mockResolvedValue({
+      current: '0.3.3',
+      update: running({
+        steps: [
+          ...running().steps.map((s) => ({ ...s, state: 'done' as const })),
+          { key: 'tools', label: 'Refresh the tool images', state: 'active' },
+        ],
+      }),
+    });
+    renderPage();
+    expect(await screen.findByText(/REDCELL itself is updated and running/)).toBeInTheDocument();
+  });
+
   it('does not announce an earlier finished update as the result of a new one', async () => {
     const earlier = running({ id: 'upd-0000000e', status: 'failed', error: 'old failure', finishedAt: new Date().toISOString() });
     const fresh = running({ id: 'upd-0000000f' });

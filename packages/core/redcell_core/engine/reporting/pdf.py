@@ -359,7 +359,7 @@ def _findings_index(st, findings, kind: str = "", operator_fields=None) -> Table
             _p(_status_label(f.status, kind), _status_style(st, f.status)),
         ])
     status_w = 28 * mm if kind == "code" else 24 * mm
-    t = Table(rows, colWidths=[26 * mm, None, 26 * mm, 14 * mm, status_w], repeatRows=1)
+    t = Table(rows, colWidths=[41 * mm, None, 26 * mm, 14 * mm, status_w], repeatRows=1)
     t.setStyle(TableStyle(style))
     return t
 
@@ -584,7 +584,7 @@ def build_pdf(ctx: dict) -> bytes:
                  _p("Source", st["label"])]]
         for x in loot:
             rows.append([_p(x.kind, st["small"]), _p(x.label, st["meta"]),
-                         _verbatim((x.value or "")[:60], st["mono"]), _p(x.source or "-", st["small"])])
+                         _verbatim(_clip(x.value or "", 60), st["mono"]), _p(x.source or "-", st["small"])])
         t = Table(rows, colWidths=[20 * mm, None, 55 * mm, 26 * mm], repeatRows=1)
         t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), PANEL),
                                ("LINEBELOW", (0, 0), (-1, -1), 0.4, RULE),

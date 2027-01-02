@@ -436,7 +436,6 @@ export interface CreateInterceptionRuleInput {
 
 export interface DecideInterceptionEventInput {
   status: 'approved' | 'denied';
-  decidedBy?: InterceptionDecider;
   approveToolForRun?: boolean;
 }
 
@@ -568,6 +567,8 @@ export interface ChatMessage {
   playbooks?: string[] | null;
   card?: ChatCard | null;
   ts: ISODate;
+  /** The chat was busy, so the message waits for the reply before it. */
+  queued?: boolean;
 }
 
 export interface SessionSettingsValues {
@@ -595,7 +596,8 @@ export type SettingsField = keyof SessionSettingsValues;
 export type ChatCard =
   | { type: 'settings'; values: SessionSettingsValues; changed: SettingsField[] }
   | { type: 'start'; summary: string; values: SessionSettingsValues }
-  | { type: 'retry' };
+  | { type: 'retry' }
+  | { type: 'stopped' };
 
 export interface StartSessionResult {
   session: Session;
@@ -618,7 +620,7 @@ export interface Host {
   source: string;
 }
 
-export type LootKind = 'credential' | 'token' | 'file' | 'hash';
+export type LootKind = 'credential' | 'token' | 'file' | 'hash' | 'key' | 'other';
 
 export interface LootItem {
   id: ID;
@@ -974,6 +976,7 @@ export interface UpdateStep {
   key: string;
   label: string;
   state: UpdateStepState;
+  detail?: string | null;
   startedAt?: string | null;
   finishedAt?: string | null;
 }

@@ -15,9 +15,9 @@ The Updates page shows the running version and, when available, the latest relea
 - The installed and latest versions, when GitHub was last checked, and a Check now button.
 - Release notes for every release newer than the installed one, with earlier releases collapsed and paged.
 - Pre-update checks: runs in progress, free disk space, and whether the target release adds database migrations (from GitHub's compare API; it says so when this can't be known).
-- The update itself with live steps: refresh the install files, download the new images, apply database changes, restart. The updater writes its steps to `updates/<id>/steps` in the `redcell_data` volume, so the page picks the result up again after the API restarts. If the API cannot find a named data volume, the steps are written inside the updater container instead and the page shows no progress. In that case, check the update on the server itself.
+- The update itself with live steps: refresh the install files, download the new images, apply database changes, restart, refresh the tool images. The updater writes its steps to `updates/<id>/steps` in the `redcell_data` volume, so the page picks the result up again after the API restarts. If the API cannot find a named data volume, the steps are written inside the updater container instead and the page shows no progress. In that case, check the update on the server itself.
 - Update history, stored in the `system_updates` table: when, from and to which version, who started it, the result and the error.
-- The Kali and mobile images in use next to the versions this release expects (`docker/kali/VERSION` and `docker/mobile/VERSION`, shipped in the api image). Only the images on this server are checked, not the ones on an attached device host.
+- The Kali and mobile images in use next to the versions this release expects (`docker/kali/VERSION` and `docker/mobile/VERSION`, shipped in the api image). Only the images on this server are checked, not the ones on attached servers.
 
 When the install can't update itself (no `REDCELL_COMPOSE_DIR`, no Docker, or a dev build), the page shows the shell commands below instead of the button.
 
@@ -41,6 +41,13 @@ The updater runs these steps in the checkout:
 2. `docker compose pull` for every service in the compose file.
 3. The one-shot `migrate` service, which applies the database migrations of the new version.
 4. `docker compose up -d`, which recreates every service whose image or definition changed. The others keep running.
+5. `docker pull` for the Kali and mobile images, when this server already has a copy and the new release expects a newer version.
+
+The last step runs after the restart, so REDCELL is already up on the new version while it downloads. An image that was never on this server is not pulled: the first run that needs it downloads it. An image pinned to a version in Settings is left as it is. The step shows as Skipped when there is nothing to pull.
+
+The old image is kept, so the new one needs room next to it, about 15 GB free for each image. Without that room the step is skipped and the page says how much is needed and how to remove the old image first. If a download fails, the step shows as Failed with the reason, the update still succeeds, and runs keep using the old image. The Updates page then shows the command to pull it by hand.
+
+Updates started from 0.24.0 or older do not have this step. The step covers this server only. On an attached server, run `docker pull` there to get the new image.
 
 The file refresh never stops an update. It is skipped when the directory is not a git checkout, when local changes are in the way of the new files, when the checkout is not on a branch, or when the remote can't be reached. The page then shows the step as Skipped and the update uses the files already on the server. The reason is in `updates/<id>/files.log` in the `redcell_data` volume.
 
@@ -215,7 +222,7 @@ The password is read from the prompt, so it does not end up in the shell history
 
 **No Update badge.** Either you are already up to date or the build is `dev`. The badge only depends on a newer release existing. `REDCELL_COMPOSE_DIR` does not affect the badge; it decides whether the in-app updater can run once you open the Updates page.
 
-**"In-app update is not available on this deployment."** `REDCELL_COMPOSE_DIR` is not set. `deploy.sh` sets it; add it to `.env` and `docker compose up -d`.
+**"Updating from the app is not set up on this server."** `REDCELL_COMPOSE_DIR` is not set. `deploy.sh` sets it; add it to `.env` and `docker compose up -d`.
 
 **Updater cannot run compose.** The updater image lacks the compose plugin. Set `REDCELL_UPDATER_IMAGE` to an image that includes it.
 
